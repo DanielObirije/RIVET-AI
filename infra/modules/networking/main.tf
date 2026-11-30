@@ -15,9 +15,12 @@ locals {
     var.private_app_subnet_2_cidr,
   ]
 
-  private_subnet_cidrs = concat(local.private_app_subnet_cidrs, [
+  private_data_subnet_cidrs = [
     var.private_data_subnet_1_cidr,
     var.private_data_subnet_2_cidr,
+  ]
+
+  private_subnet_cidrs = concat(local.private_app_subnet_cidrs, local.private_data_subnet_cidrs, [
     var.private_ops_subnet_1_cidr,
   ])
 

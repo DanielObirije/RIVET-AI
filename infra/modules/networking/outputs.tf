@@ -18,6 +18,15 @@ output "private_app_subnet_ids" {
   value       = slice(aws_subnet.private_subnets[*].id, 0, length(local.private_app_subnet_cidrs))
 }
 
+output "private_data_subnet_ids" {
+  description = "IDs of the private data subnets used by the database subnet group"
+  value = slice(
+    aws_subnet.private_subnets[*].id,
+    length(local.private_app_subnet_cidrs),
+    length(local.private_app_subnet_cidrs) + length(local.private_data_subnet_cidrs),
+  )
+}
+
 output "web_security_group_id" {
   description = "Security group for the internet-facing web tier"
   value       = aws_security_group.web.id
