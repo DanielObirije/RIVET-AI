@@ -1,5 +1,26 @@
+terraform {
+  required_version = ">= 1.6.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.aws_region
+}
+
 resource "aws_s3_bucket" "terraform_state" {
-  bucket =  "Revit_ai_state"
+  bucket = var.state_bucket_name
+
+  tags = {
+    Name      = var.state_bucket_name
+    Project   = var.project_name
+    ManagedBy = "terraform"
+  }
 }
 
 resource "aws_s3_bucket_versioning" "state_versioning" {
@@ -10,18 +31,17 @@ resource "aws_s3_bucket_versioning" "state_versioning" {
   }
 }
 
+resource "aws_s3_bucket_server_side_encryption_configuration" "state_encryption" {
+  bucket = aws_s3_bucket.terraform_state.id
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "encription" {
-   bucket = aws_s3_bucket.terraform_state.id
-
-   rule {
-     apply_server_side_encryption_by_default {
-       sse_algorithm = "AES256"
-     }
-   }
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
 }
 
-resource "aws_s3_bucket_public_access_block" "state_security" {
+resource "aws_s3_bucket_public_access_block" "state_public_access_block" {
   bucket = aws_s3_bucket.terraform_state.id
 
   block_public_acls       = true
