@@ -38,11 +38,6 @@ output "master_user_secret_arn" {
   value       = aws_db_instance.postgres.master_user_secret[0].secret_arn
 }
 
-output "subnet_group_name" {
-  description = "Name of the DB subnet group the instance runs in"
-  value       = aws_db_subnet_group.postgres.name
-}
-
 output "security_group_id" {
   description = "Security group attached to the instance"
   value       = var.db_security_group_id

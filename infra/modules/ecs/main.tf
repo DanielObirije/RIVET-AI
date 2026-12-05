@@ -59,6 +59,8 @@ resource "aws_ecs_service" "main" {
   desired_count   = var.desired_count
   launch_type     = "FARGATE"
 
+  health_check_grace_period_seconds = 120
+
   network_configuration {
     subnets          = var.subnet_ids
     security_groups  = [var.security_group_id]
