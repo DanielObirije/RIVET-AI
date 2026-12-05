@@ -1,3 +1,13 @@
+output "web_target_group_arn" {
+  description = "Target group the web service registers its tasks with"
+  value       = aws_lb_target_group.web.arn
+}
+
+output "app_target_group_arn" {
+  description = "Target group the API service registers its tasks with"
+  value       = aws_lb_target_group.app.arn
+}
+
 output "web_alb_arn" {
   description = "ARN of the internet-facing load balancer"
   value       = aws_lb.web.arn

@@ -44,6 +44,13 @@ resource "aws_ecs_task_definition" "main" {
           protocol      = "tcp"
         }
       ]
+
+      secrets = [
+        for name, secret_ref in var.secrets : {
+          name      = name
+          valueFrom = secret_ref
+        }
+      ]
     }
   ])
 

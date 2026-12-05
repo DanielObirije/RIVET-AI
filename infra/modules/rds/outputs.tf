@@ -34,8 +34,8 @@ output "master_username" {
 }
 
 output "master_user_secret_arn" {
-  description = "Secrets Manager secret holding the master password managed by RDS"
-  value       = aws_db_instance.postgres.master_user_secret[0].secret_arn
+  description = "Secrets Manager secret RDS created for the master password, null when master_password was supplied"
+  value       = one(aws_db_instance.postgres.master_user_secret[*].secret_arn)
 }
 
 output "security_group_id" {

@@ -5,7 +5,7 @@ output "vpc_id" {
 
 output "web_alb_dns_name" {
   description = "Public DNS name of the internet-facing load balancer"
-  value       = module.load_balancing.web_alb_dns_name
+  value       = module.alb.web_alb_dns_name
 }
 
 output "attachments_bucket_name" {

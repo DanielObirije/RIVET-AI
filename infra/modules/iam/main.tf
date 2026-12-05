@@ -91,6 +91,15 @@ data "aws_iam_policy_document" "task" {
     ]
     resources = [var.sqs_queue_arn]
   }
+
+    # Read RDS connection secret from Secrets Manager (standard pattern)
+  statement {
+    sid       = "ReadDBSecret"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [var.secret_arns]
+  }
+
 }
 
 resource "aws_iam_role_policy" "task" {

@@ -29,3 +29,8 @@ variable "sqs_queue_arn" {
   description = "ARN of the job queue the task role sends to and consumes from"
   type        = string
 }
+
+variable "secret_arns" {
+  description = "Secrets Manager ARNs ECS injects into the task as environment variables"
+  type        = string
+}

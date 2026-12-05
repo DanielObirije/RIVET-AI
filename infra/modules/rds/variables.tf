@@ -10,13 +10,13 @@ variable "environment" {
   default     = "dev"
 }
 
-variable "private_data_subnet_ids" {
-  description = "Private data subnet IDs for the DB subnet group, at least two in different availability zones"
-  type        = list(string)
+variable "db_subnet_group_name" {
+  description = "Existing DB subnet group the instance is placed in; it must cover the private data subnets"
+  type        = string
 
   validation {
-    condition     = length(var.private_data_subnet_ids) >= (var.multi_az ? 2 : 1)
-    error_message = "Multi-AZ requires at least two subnets in different availability zones."
+    condition     = length(trimspace(var.db_subnet_group_name)) > 0
+    error_message = "db_subnet_group_name cannot be empty; RDS needs a subnet group that spans at least two availability zones."
   }
 }
 
@@ -86,6 +86,18 @@ variable "master_username" {
   validation {
     condition     = can(regex("^[A-Za-z][A-Za-z0-9_]{0,62}$", var.master_username))
     error_message = "RDS master usernames must start with a letter and contain only letters, digits and underscores."
+  }
+}
+
+variable "master_password" {
+  description = "Master password; when null RDS creates and rotates one in its own Secrets Manager secret"
+  type        = string
+  sensitive   = true
+  default     = null
+
+  validation {
+    condition     = var.master_password == null || length(var.master_password) >= 8
+    error_message = "RDS master passwords must be at least 8 characters; leave the variable null to let RDS generate one."
   }
 }
 

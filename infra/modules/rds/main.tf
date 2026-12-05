@@ -1,15 +1,12 @@
 locals {
   identifier = "${var.project_name}-${var.environment}-postgres"
 
-  subnet_group_name = "${var.project_name}-${var.environment}-db-subnets"
-
   common_tags = {
     Project     = var.project_name
     Environment = var.environment
     ManagedBy   = "terraform"
   }
 }
-
 
 resource "aws_db_instance" "postgres" {
   identifier = local.identifier
@@ -27,11 +24,13 @@ resource "aws_db_instance" "postgres" {
   username = var.master_username
   port     = var.port
 
-  manage_master_user_password = true
+  #null lets RDS create and rotate the password into its own Secrets Manager secret
+  manage_master_user_password = var.master_password == null
+  password                    = var.master_password
   publicly_accessible         = var.publicly_accessible
   multi_az                    = var.multi_az
 
-  db_subnet_group_name   = local.subnet_group_name
+  db_subnet_group_name   = var.db_subnet_group_name
   vpc_security_group_ids = [var.db_security_group_id]
 
   skip_final_snapshot       = var.skip_final_snapshot

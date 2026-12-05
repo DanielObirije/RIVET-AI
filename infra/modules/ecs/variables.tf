@@ -122,6 +122,12 @@ variable "cluster_arn" {
   type        = string
 }
 
+variable "secrets" {
+  description = "Environment variables injected from Secrets Manager, mapping variable name to a secret ARN with an optional JSON key, e.g. DEEPSEEK_API_KEY = \"arn:...:secret:rivet-ai-dev/api-keys-AbCdEf:DEEPSEEK_API_KEY::\""
+  type        = map(string)
+  default     = {}
+}
+
 variable "log_group_name" {
   description = "CloudWatch log group the awslogs driver writes to"
   type        = string

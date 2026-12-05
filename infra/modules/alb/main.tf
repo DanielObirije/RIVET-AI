@@ -1,4 +1,10 @@
 locals {
+  #ALB and target group names must be unique per region per account
+  web_alb_name = "${var.project_name}-${var.environment}-web-alb"
+  web_tg_name  = "${var.project_name}-${var.environment}-web-tg"
+  app_alb_name = "${var.project_name}-${var.environment}-app-alb"
+  app_tg_name  = "${var.project_name}-${var.environment}-app-tg"
+
   common_tags = {
     Project     = var.project_name
     Environment = var.environment
@@ -6,20 +12,27 @@ locals {
   }
 }
 
+check "name_length" {
+  assert {
+    condition     = alltrue([for name in [local.web_alb_name, local.web_tg_name, local.app_alb_name, local.app_tg_name] : length(name) <= 32])
+    error_message = "ALB and target group names are capped at 32 characters, so project_name plus environment must fit in 20."
+  }
+}
+
 resource "aws_lb" "web" {
-  name               = "${var.project_name}-web-alb"
+  name               = local.web_alb_name
   internal           = false
   load_balancer_type = "application"
   security_groups    = [var.web_security_group_id]
   subnets            = var.public_subnet_ids
 
   tags = merge(local.common_tags, {
-    Name = "${var.project_name}-web-alb"
+    Name = local.web_alb_name
   })
 }
 
 resource "aws_lb_target_group" "web" {
-  name        = "${var.project_name}-web-tg"
+  name        = local.web_tg_name
   port        = 3000
   protocol    = "HTTP"
   vpc_id      = var.vpc_id
@@ -35,7 +48,7 @@ resource "aws_lb_target_group" "web" {
   }
 
   tags = merge(local.common_tags, {
-    Name = "${var.project_name}-web-tg"
+    Name = local.web_tg_name
   })
 }
 
@@ -50,24 +63,24 @@ resource "aws_lb_listener" "web" {
   }
 
   tags = merge(local.common_tags, {
-    Name = "${var.project_name}-web-listener"
+    Name = "${local.web_alb_name}-listener"
   })
 }
 
 resource "aws_lb" "app" {
-  name               = "${var.project_name}-app-alb"
+  name               = local.app_alb_name
   internal           = true
   load_balancer_type = "application"
   security_groups    = [var.app_security_group_id]
   subnets            = var.private_app_subnet_ids
 
   tags = merge(local.common_tags, {
-    Name = "${var.project_name}-app-alb"
+    Name = local.app_alb_name
   })
 }
 
 resource "aws_lb_target_group" "app" {
-  name        = "${var.project_name}-app-tg"
+  name        = local.app_tg_name
   port        = 8000
   protocol    = "HTTP"
   vpc_id      = var.vpc_id
@@ -83,7 +96,7 @@ resource "aws_lb_target_group" "app" {
   }
 
   tags = merge(local.common_tags, {
-    Name = "${var.project_name}-app-tg"
+    Name = local.app_tg_name
   })
 }
 
@@ -98,6 +111,6 @@ resource "aws_lb_listener" "app" {
   }
 
   tags = merge(local.common_tags, {
-    Name = "${var.project_name}-app-listener"
+    Name = "${local.app_alb_name}-listener"
   })
 }
