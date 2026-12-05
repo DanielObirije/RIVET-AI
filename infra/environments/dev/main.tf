@@ -6,8 +6,8 @@ module "networking" {
   ssh_allowed_cidr = var.ssh_allowed_cidr
 }
 
-module "load_balancing" {
-  source = "../../modules/load-balancing"
+module "alb" {
+  source = "../../modules/alb"
 
   project_name           = var.project_name
   environment            = var.environment
