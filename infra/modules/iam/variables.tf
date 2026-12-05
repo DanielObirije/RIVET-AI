@@ -19,3 +19,13 @@ variable "environment" {
     error_message = "environment is part of the execution role name, so it must match the same pattern as project_name."
   }
 }
+
+variable "s3_bucket_arn" {
+  description = "ARN of the attachments bucket the task role reads and writes"
+  type        = string
+}
+
+variable "sqs_queue_arn" {
+  description = "ARN of the job queue the task role sends to and consumes from"
+  type        = string
+}

@@ -106,8 +106,34 @@ variable "execution_role_arn" {
   type        = string
 }
 
+variable "task_role_arn" {
+  description = "IAM role the running container assumes for S3 and SQS calls"
+  type        = string
+}
+
 variable "assign_public_ip" {
   description = "Give the task a public IP; keep false in private subnets, which need a NAT gateway or VPC endpoints to reach ECR"
   type        = bool
   default     = false
+}
+
+variable "cluster_arn" {
+  description = "ARN of the ECS cluster the service runs in"
+  type        = string
+}
+
+variable "log_group_name" {
+  description = "CloudWatch log group the awslogs driver writes to"
+  type        = string
+}
+
+variable "target_group_arn" {
+  description = "Target group the service registers its tasks with; leave null for a service that serves no traffic, such as the worker"
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.target_group_arn == null || var.container_port != null
+    error_message = "A target group needs a container port, so set container_port when target_group_arn is set."
+  }
 }

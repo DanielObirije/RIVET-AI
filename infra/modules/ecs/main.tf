@@ -1,7 +1,5 @@
 locals {
-  prefix = "${var.project_name}-${var.environment}"
-
-  cluster_name           = "${local.prefix}-cluster"
+  prefix                 = "${var.project_name}-${var.environment}"
   task_definition_family = "${local.prefix}-${var.service_name}"
   service_name           = "${local.prefix}-${var.service_name}"
 
@@ -12,13 +10,7 @@ locals {
   }
 }
 
-resource "aws_ecs_cluster" "main" {
-  name = local.cluster_name
-
-  tags = merge(local.common_tags, {
-    Name = local.cluster_name
-  })
-}
+data "aws_region" "current" {}
 
 resource "aws_ecs_task_definition" "main" {
   family                   = local.task_definition_family
@@ -27,12 +19,23 @@ resource "aws_ecs_task_definition" "main" {
   cpu                      = var.cpu
   memory                   = var.memory
   execution_role_arn       = var.execution_role_arn
+  task_role_arn            = var.task_role_arn
 
   container_definitions = jsonencode([
     {
       name      = var.service_name
       image     = "${var.repository_url}:${var.image_tag}"
       essential = true
+
+      logConfiguration = {
+        logDriver = "awslogs"
+
+        options = {
+          "awslogs-group"         = var.log_group_name
+          "awslogs-region"        = data.aws_region.current.region
+          "awslogs-stream-prefix" = var.service_name
+        }
+      }
 
       portMappings = var.container_port == null ? [] : [
         {
@@ -51,7 +54,7 @@ resource "aws_ecs_task_definition" "main" {
 
 resource "aws_ecs_service" "main" {
   name            = local.service_name
-  cluster         = aws_ecs_cluster.main.id
+  cluster         = var.cluster_arn
   task_definition = aws_ecs_task_definition.main.arn
   desired_count   = var.desired_count
   launch_type     = "FARGATE"
@@ -60,6 +63,16 @@ resource "aws_ecs_service" "main" {
     subnets          = var.subnet_ids
     security_groups  = [var.security_group_id]
     assign_public_ip = var.assign_public_ip
+  }
+
+  dynamic "load_balancer" {
+    for_each = var.target_group_arn == null ? [] : [var.target_group_arn]
+
+    content {
+      target_group_arn = load_balancer.value
+      container_name   = var.service_name
+      container_port   = var.container_port
+    }
   }
 
   tags = merge(local.common_tags, {
