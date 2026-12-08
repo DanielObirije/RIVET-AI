@@ -1,4 +1,4 @@
-# Rivet AI — Production-Style AWS Infrastructure for AI Applications
+# Rivet AI — Production-Style AWS Infrastructure for AI Applicationss
 
 An asynchronous AI application built with AWS, Terraform, FastAPI, Next.js, and Amazon ECS Fargate.
 
