@@ -44,6 +44,26 @@ resource "aws_iam_role_policy_attachment" "execution_managed" {
   policy_arn = local.execution_policy_arn
 }
 
+# the ECS agent injects `secrets` before the container starts, using this role
+data "aws_iam_policy_document" "execution_secrets" {
+  count = length(var.secret_arns) > 0 ? 1 : 0
+
+  statement {
+    sid       = "ReadInjectedSecrets"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = var.secret_arns
+  }
+}
+
+resource "aws_iam_role_policy" "execution_secrets" {
+  count = length(var.secret_arns) > 0 ? 1 : 0
+
+  name   = "${var.project_name}-${var.environment}-ecs-execution-secrets"
+  role   = aws_iam_role.execution.id
+  policy = data.aws_iam_policy_document.execution_secrets[0].json
+}
+
 resource "aws_iam_role" "task" {
   name               = local.task_role_name
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume.json
@@ -91,15 +111,6 @@ data "aws_iam_policy_document" "task" {
     ]
     resources = [var.sqs_queue_arn]
   }
-
-    # Read RDS connection secret from Secrets Manager (standard pattern)
-  statement {
-    sid       = "ReadDBSecret"
-    effect    = "Allow"
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [var.secret_arns]
-  }
-
 }
 
 resource "aws_iam_role_policy" "task" {

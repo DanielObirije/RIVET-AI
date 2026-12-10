@@ -12,3 +12,33 @@ output "attachments_bucket_name" {
   description = "Name of the bucket that stores job attachments"
   value       = module.storage.bucket_id
 }
+
+output "web_url" {
+  description = "URL the web tier is served from; the API answers under the same host at /api"
+  value       = "http://${module.alb.web_alb_dns_name}"
+}
+
+output "database_endpoint" {
+  description = "Host and port of the PostgreSQL instance the API and worker connect to"
+  value       = module.rds.instance_endpoint
+}
+
+output "sqs_queue_url" {
+  description = "URL of the job queue the API publishes to and the worker polls"
+  value       = module.sqs.queue_url
+}
+
+output "ecr_repository_url" {
+  description = "Registry to push the web, api and worker images to"
+  value       = module.ecr.repository_url
+}
+
+output "ecs_cluster_name" {
+  description = "Cluster the three services run in"
+  value       = module.ecs-cluster.cluster_name
+}
+
+output "log_group_name" {
+  description = "CloudWatch log group shared by all three services"
+  value       = module.cloudwatch.log_group_name
+}

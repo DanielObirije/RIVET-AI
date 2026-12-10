@@ -1,14 +1,24 @@
-output "sqs_queue_arn" {
-  description = "ARN of the job queue"
-  value       = aws_sqs_queue.main.arn
+output "queue_arn" {
+  description = "ARN of the jobs queue"
+  value       = aws_sqs_queue.jobs.arn
 }
 
-output "sqs_queue_url" {
-  description = "URL of the job queue, used as SQS_QUEUE_URL by the API and worker"
-  value       = aws_sqs_queue.main.url
+output "queue_url" {
+  description = "URL of the jobs queue, used as SQS_QUEUE_URL by the API and worker"
+  value       = aws_sqs_queue.jobs.url
 }
 
-output "sqs_dlq_arn" {
+output "visibility_timeout_seconds" {
+  description = "Visibility timeout of the jobs queue, passed to the worker so both values stay equal"
+  value       = aws_sqs_queue.jobs.visibility_timeout_seconds
+}
+
+output "dlq_arn" {
   description = "ARN of the dead-letter queue"
-  value       = aws_sqs_queue.dlq.arn
+  value       = aws_sqs_queue.jobs_dlq.arn
+}
+
+output "dlq_url" {
+  description = "URL of the dead-letter queue, for inspecting messages SQS gave up on"
+  value       = aws_sqs_queue.jobs_dlq.url
 }

@@ -34,6 +34,21 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "attachments" {
   }
 }
 
+# the browser PUTs a presigned upload and saves a presigned GET, so the bucket
+# has to answer those preflights for the web origin
+resource "aws_s3_bucket_cors_configuration" "attachments" {
+  bucket = aws_s3_bucket.attachments.id
+
+  cors_rule {
+    id              = "browser-transfer"
+    allowed_methods = ["GET", "HEAD", "PUT"]
+    allowed_origins = var.cors_allowed_origins
+    allowed_headers = ["content-type"]
+    expose_headers  = ["ETag"]
+    max_age_seconds = 3000
+  }
+}
+
 resource "aws_s3_bucket_public_access_block" "attachments" {
   bucket = aws_s3_bucket.attachments.id
 

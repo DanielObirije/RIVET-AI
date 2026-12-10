@@ -20,11 +20,12 @@ output "private_app_subnet_ids" {
 
 output "private_data_subnet_ids" {
   description = "IDs of the private data subnets used by the database subnet group"
-  value = slice(
-    aws_subnet.private_subnets[*].id,
-    length(local.private_app_subnet_cidrs),
-    length(local.private_app_subnet_cidrs) + length(local.private_data_subnet_cidrs),
-  )
+  value       = local.private_data_subnet_ids
+}
+
+output "db_subnet_group_name" {
+  description = "Name of the DB subnet group RDS places the instance in"
+  value       = aws_db_subnet_group.main.name
 }
 
 output "web_security_group_id" {

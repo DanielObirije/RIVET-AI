@@ -67,6 +67,28 @@ resource "aws_lb_listener" "web" {
   })
 }
 
+resource "aws_lb_listener_rule" "api" {
+  listener_arn = aws_lb_listener.web.arn
+  priority     = 10
+
+  # the browser calls the API directly, so /api/* must leave the web tier for
+  # the API target group; the internal load balancer is not reachable from outside
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.app.arn
+  }
+
+  condition {
+    path_pattern {
+      values = ["/api/*"]
+    }
+  }
+
+  tags = merge(local.common_tags, {
+    Name = "${local.web_alb_name}-api-rule"
+  })
+}
+
 resource "aws_lb" "app" {
   name               = local.app_alb_name
   internal           = true

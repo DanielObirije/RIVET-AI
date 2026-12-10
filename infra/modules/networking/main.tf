@@ -24,6 +24,13 @@ locals {
     var.private_ops_subnet_1_cidr,
   ])
 
+  # the data subnets follow the app subnets in aws_subnet.private_subnets
+  private_data_subnet_ids = slice(
+    aws_subnet.private_subnets[*].id,
+    length(local.private_app_subnet_cidrs),
+    length(local.private_app_subnet_cidrs) + length(local.private_data_subnet_cidrs),
+  )
+
   common_tags = {
     Project     = var.project_name
     Environment = var.environment
@@ -185,6 +192,30 @@ resource "aws_security_group" "app" {
   }
 
   ingress {
+    description     = "Next.js from the public load balancer"
+    from_port       = 3000
+    to_port         = 3000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.web.id]
+  }
+
+  ingress {
+    description     = "API from the public load balancer, which forwards /api/*"
+    from_port       = 8000
+    to_port         = 8000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.web.id]
+  }
+
+  ingress {
+    description = "API health checks from the internal load balancer, which shares this group"
+    from_port   = 8000
+    to_port     = 8000
+    protocol    = "tcp"
+    self        = true
+  }
+
+  ingress {
     description     = "SSH from the web security group"
     from_port       = 22
     to_port         = 22
@@ -236,5 +267,15 @@ resource "aws_security_group" "db" {
 
   tags = merge(local.common_tags, {
     Name = "${var.project_name}-db-sg"
+  })
+}
+
+resource "aws_db_subnet_group" "main" {
+  name        = "${var.project_name}-${var.environment}-db-subnet-group"
+  description = "Private data subnets the PostgreSQL instance runs in"
+  subnet_ids  = local.private_data_subnet_ids
+
+  tags = merge(local.common_tags, {
+    Name = "${var.project_name}-${var.environment}-db-subnet-group"
   })
 }

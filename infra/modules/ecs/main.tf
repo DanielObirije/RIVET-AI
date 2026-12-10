@@ -12,6 +12,16 @@ locals {
 
 data "aws_region" "current" {}
 
+check "one_source_per_variable" {
+  assert {
+    condition = length(setintersection(
+      keys(var.secrets),
+      keys(var.container_environment),
+    )) == 0
+    error_message = "A variable cannot be both a secret and a plain environment variable; keep DATABASE_URL and DEEPSEEK_API_KEY in `secrets` only."
+  }
+}
+
 resource "aws_ecs_task_definition" "main" {
   family                   = local.task_definition_family
   network_mode             = "awsvpc"
@@ -42,6 +52,13 @@ resource "aws_ecs_task_definition" "main" {
           containerPort = var.container_port
           hostPort      = var.container_port
           protocol      = "tcp"
+        }
+      ]
+
+      environment = [
+        for name, value in var.container_environment : {
+          name  = name
+          value = value
         }
       ]
 

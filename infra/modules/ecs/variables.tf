@@ -107,8 +107,9 @@ variable "execution_role_arn" {
 }
 
 variable "task_role_arn" {
-  description = "IAM role the running container assumes for S3 and SQS calls"
+  description = "IAM role the running container assumes for S3 and SQS calls; null gives the container no AWS permissions"
   type        = string
+  default     = null
 }
 
 variable "assign_public_ip" {
@@ -120,6 +121,12 @@ variable "assign_public_ip" {
 variable "cluster_arn" {
   description = "ARN of the ECS cluster the service runs in"
   type        = string
+}
+
+variable "container_environment" {
+  description = "Plain environment variables passed to the container, mapping variable name to value; secrets belong in `secrets` instead"
+  type        = map(string)
+  default     = {}
 }
 
 variable "secrets" {

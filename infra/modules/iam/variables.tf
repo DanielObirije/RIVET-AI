@@ -31,6 +31,7 @@ variable "sqs_queue_arn" {
 }
 
 variable "secret_arns" {
-  description = "Secrets Manager ARNs ECS injects into the task as environment variables"
-  type        = string
+  description = "Secrets Manager ARNs ECS injects into the task as environment variables; the execution role reads them at container start"
+  type        = list(string)
+  default     = []
 }
