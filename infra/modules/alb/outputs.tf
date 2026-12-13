@@ -37,3 +37,23 @@ output "app_listener_arn" {
   description = "ARN of the HTTP listener on the internal load balancer"
   value       = aws_lb_listener.app.arn
 }
+
+output "web_alb_arn_suffix" {
+  description = "ARN suffix CloudWatch uses as the LoadBalancer dimension for the web tier"
+  value       = aws_lb.web.arn_suffix
+}
+
+output "web_target_group_arn_suffix" {
+  description = "ARN suffix CloudWatch uses as the TargetGroup dimension for the web tier"
+  value       = aws_lb_target_group.web.arn_suffix
+}
+
+output "app_alb_arn_suffix" {
+  description = "ARN suffix CloudWatch uses as the LoadBalancer dimension for the API tier"
+  value       = aws_lb.app.arn_suffix
+}
+
+output "app_target_group_arn_suffix" {
+  description = "ARN suffix CloudWatch uses as the TargetGroup dimension for the API tier"
+  value       = aws_lb_target_group.app.arn_suffix
+}

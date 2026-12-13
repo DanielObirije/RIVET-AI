@@ -56,3 +56,15 @@ variable "deepseek_api_key" {
   type        = string
   sensitive   = true
 }
+
+variable "alarm_lambda_function_arn" {
+  description = "ARN of the Slack notifier Lambda; leave unset to skip alert delivery"
+  type        = string
+  default     = null
+}
+
+variable "alarm_lambda_function_name" {
+  description = "Name of the Slack notifier Lambda; leave unset to skip alert delivery"
+  type        = string
+  default     = null
+}

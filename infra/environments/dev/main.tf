@@ -56,14 +56,6 @@ module "sqs" {
   environment  = var.environment
 }
 
-module "cloudwatch" {
-  source = "../../modules/cloudwatch"
-
-  project_name      = var.project_name
-  environment       = var.environment
-  retention_in_days = var.retention_in_days
-}
-
 module "ecs-cluster" {
   source = "../../modules/ecs-cluster"
 
@@ -211,4 +203,36 @@ module "worker" {
     DATABASE_URL     = "${module.asm.database_secret_arn}:DATABASE_URL::"
     DEEPSEEK_API_KEY = "${module.asm.api_keys_secret_arn}:DEEPSEEK_API_KEY::"
   }
+}
+
+module "sns" {
+  source = "../../modules/sns"
+
+  project_name = var.project_name
+  environment  = var.environment
+
+  # without a Lambda the topic still exists and still records every alarm, it
+  # just does not reach Slack
+  lambda_function_arn  = var.alarm_lambda_function_arn
+  lambda_function_name = var.alarm_lambda_function_name
+}
+
+module "cloudwatch" {
+  source = "../../modules/cloudwatch"
+
+  project_name      = var.project_name
+  environment       = var.environment
+  retention_in_days = var.retention_in_days
+
+  sns_topic_arn     = module.sns.topic_arn
+  ecs_cluster_name  = module.ecs-cluster.cluster_name
+  ecs_service_names = [module.web.service_name, module.api.service_name, module.worker.service_name]
+
+  web_alb_arn_suffix          = module.alb.web_alb_arn_suffix
+  web_target_group_arn_suffix = module.alb.web_target_group_arn_suffix
+  app_target_group_arn_suffix = module.alb.app_target_group_arn_suffix
+
+  rds_instance_identifier = module.rds.instance_identifier
+
+  lambda_function_name = var.alarm_lambda_function_name
 }
