@@ -19,3 +19,9 @@ variable "environment" {
     error_message = "environment is part of every ECS resource name, so it must match the same pattern as project_name."
   }
 }
+
+variable "container_insights_enabled" {
+  description = "Publish ECS Container Insights metrics; required for MemoryUtilization, which the memory alarms read"
+  type        = bool
+  default     = true
+}

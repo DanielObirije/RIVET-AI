@@ -35,3 +35,8 @@ variable "secret_arns" {
   type        = list(string)
   default     = []
 }
+
+variable "slack_webhook_secret_arn" {
+  description = "ARN of the Secrets Manager secret holding the Slack webhook URL that the alerts Lambda reads"
+  type        = string
+}

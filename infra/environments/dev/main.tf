@@ -92,10 +92,11 @@ module "rds" {
 module "asm" {
   source = "../../modules/asm"
 
-  project_name     = var.project_name
-  environment      = var.environment
-  database_url     = local.database_url
-  deepseek_api_key = var.deepseek_api_key
+  project_name      = var.project_name
+  environment       = var.environment
+  database_url      = local.database_url
+  deepseek_api_key  = var.deepseek_api_key
+  slack_webhook_url = var.slack_webhook_url
 }
 
 module "iam" {
@@ -111,6 +112,17 @@ module "iam" {
     module.asm.database_secret_arn,
     module.asm.api_keys_secret_arn,
   ]
+
+  slack_webhook_secret_arn = module.asm.slack_webhook_secret_arn
+}
+
+module "lambda" {
+  source = "../../modules/lambda"
+
+  project_name             = var.project_name
+  environment              = var.environment
+  execution_role_arn       = module.iam.slack_lambda_role_arn
+  slack_webhook_secret_arn = module.asm.slack_webhook_secret_arn
 }
 
 module "web" {
@@ -211,10 +223,8 @@ module "sns" {
   project_name = var.project_name
   environment  = var.environment
 
-  # without a Lambda the topic still exists and still records every alarm, it
-  # just does not reach Slack
-  lambda_function_arn  = var.alarm_lambda_function_arn
-  lambda_function_name = var.alarm_lambda_function_name
+  lambda_function_arn  = module.lambda.function_arn
+  lambda_function_name = module.lambda.function_name
 }
 
 module "cloudwatch" {
@@ -233,6 +243,7 @@ module "cloudwatch" {
   app_target_group_arn_suffix = module.alb.app_target_group_arn_suffix
 
   rds_instance_identifier = module.rds.instance_identifier
+  dlq_queue_name          = module.sqs.dlq_name
 
-  lambda_function_name = var.alarm_lambda_function_name
+  lambda_function_name = module.lambda.function_name
 }

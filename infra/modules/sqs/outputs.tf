@@ -22,3 +22,8 @@ output "dlq_url" {
   description = "URL of the dead-letter queue, for inspecting messages SQS gave up on"
   value       = aws_sqs_queue.jobs_dlq.url
 }
+
+output "dlq_name" {
+  description = "Name of the dead-letter queue, used as the QueueName dimension on its alarm"
+  value       = aws_sqs_queue.jobs_dlq.name
+}

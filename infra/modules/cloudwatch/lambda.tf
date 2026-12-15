@@ -1,7 +1,7 @@
 resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
   count = var.lambda_function_name == null ? 0 : 1
 
-  alarm_name = "${local.prefix}-${var.lambda_function_name}-errors"
+  alarm_name = "${local.prefix}-alarm-lambda-errors"
 
   namespace          = "AWS/Lambda"
   metric_name        = "Errors"
@@ -25,7 +25,7 @@ resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
 resource "aws_cloudwatch_metric_alarm" "lambda_throttles" {
   count = var.lambda_function_name == null ? 0 : 1
 
-  alarm_name = "${local.prefix}-${var.lambda_function_name}-throttles"
+  alarm_name = "${local.prefix}-alarm-lambda-throttles"
 
   namespace          = "AWS/Lambda"
   metric_name        = "Throttles"

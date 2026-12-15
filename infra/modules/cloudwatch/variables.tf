@@ -71,6 +71,11 @@ variable "rds_instance_identifier" {
   type        = string
 }
 
+variable "dlq_queue_name" {
+  description = "Name of the dead-letter queue the jobs alarm watches"
+  type        = string
+}
+
 variable "cpu_threshold" {
   description = "Average ECS CPU utilization, in percent, that raises an alarm"
   type        = number

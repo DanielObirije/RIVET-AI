@@ -37,3 +37,17 @@ resource "aws_secretsmanager_secret_version" "api_keys" {
   secret_id     = aws_secretsmanager_secret.api_keys.id
   secret_string = jsonencode({ DEEPSEEK_API_KEY = var.deepseek_api_key })
 }
+
+resource "aws_secretsmanager_secret" "slack_webhook" {
+  name        = "${local.prefix}/slack-webhook"
+  description = "Slack incoming webhook URL, read only by the alerts Lambda"
+
+  tags = merge(local.common_tags, {
+    Name = "${local.prefix}/slack-webhook"
+  })
+}
+
+resource "aws_secretsmanager_secret_version" "slack_webhook" {
+  secret_id     = aws_secretsmanager_secret.slack_webhook.id
+  secret_string = jsonencode({ SLACK_WEBHOOK_URL = var.slack_webhook_url })
+}

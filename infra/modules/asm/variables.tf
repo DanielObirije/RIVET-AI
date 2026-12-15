@@ -41,3 +41,15 @@ variable "deepseek_api_key" {
     error_message = "deepseek_api_key cannot be empty; the worker cannot answer a message without it."
   }
 }
+
+variable "slack_webhook_url" {
+  description = "Slack incoming webhook URL the alerts Lambda posts to"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = can(regex("^https://hooks\\.slack\\.com/[^[:space:]]+$", var.slack_webhook_url))
+    error_message = "slack_webhook_url must be a Slack incoming webhook URL starting with https://hooks.slack.com/."
+  }
+}
+

@@ -57,14 +57,13 @@ variable "deepseek_api_key" {
   sensitive   = true
 }
 
-variable "alarm_lambda_function_arn" {
-  description = "ARN of the Slack notifier Lambda; leave unset to skip alert delivery"
+variable "slack_webhook_url" {
+  description = "Slack incoming webhook URL the alerts Lambda posts to"
   type        = string
-  default     = null
-}
+  sensitive   = true
 
-variable "alarm_lambda_function_name" {
-  description = "Name of the Slack notifier Lambda; leave unset to skip alert delivery"
-  type        = string
-  default     = null
+  validation {
+    condition     = can(regex("^https://hooks\\.slack\\.com/[^[:space:]]+$", var.slack_webhook_url))
+    error_message = "slack_webhook_url must be a Slack incoming webhook URL starting with https://hooks.slack.com/."
+  }
 }
