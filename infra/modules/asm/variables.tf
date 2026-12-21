@@ -42,6 +42,17 @@ variable "deepseek_api_key" {
   }
 }
 
+variable "langsmith_api_key" {
+  description = "LangSmith API key injected into the worker as LANGSMITH_API_KEY"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(trimspace(var.langsmith_api_key)) > 0
+    error_message = "langsmith_api_key cannot be empty when LangSmith tracing is enabled."
+  }
+}
+
 variable "slack_webhook_url" {
   description = "Slack incoming webhook URL the alerts Lambda posts to"
   type        = string
@@ -53,3 +64,24 @@ variable "slack_webhook_url" {
   }
 }
 
+variable "cloudflare_tunnel_token" {
+  description = "Cloudflare Tunnel token the ops instance uses to expose Jaeger and Flagsmith"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(trimspace(var.cloudflare_tunnel_token)) > 0
+    error_message = "cloudflare_tunnel_token cannot be empty."
+  }
+}
+
+variable "grafana_otlp_auth" {
+  description = "Grafana Cloud OTLP credentials in instanceID:token form"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(trimspace(var.grafana_otlp_auth)) > 0
+    error_message = "grafana_otlp_auth cannot be empty."
+  }
+}

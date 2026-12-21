@@ -40,3 +40,15 @@ variable "slack_webhook_secret_arn" {
   description = "ARN of the Secrets Manager secret holding the Slack webhook URL that the alerts Lambda reads"
   type        = string
 }
+
+variable "ops_read_secret_arns" {
+  description = "Secrets Manager ARNs the ops instance reads at boot, such as the database URL, Cloudflare token and Grafana OTLP credentials"
+  type        = list(string)
+  default     = []
+}
+
+variable "ops_write_secret_arns" {
+  description = "Secrets Manager ARNs the ops instance may update, used to persist generated Flagsmith credentials across replacement"
+  type        = list(string)
+  default     = []
+}

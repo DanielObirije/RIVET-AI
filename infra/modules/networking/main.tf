@@ -20,16 +20,42 @@ locals {
     var.private_data_subnet_2_cidr,
   ]
 
-  private_subnet_cidrs = concat(local.private_app_subnet_cidrs, local.private_data_subnet_cidrs, [
+  private_ops_subnet_cidrs = [
     var.private_ops_subnet_1_cidr,
-  ])
+  ]
 
-  # the data subnets follow the app subnets in aws_subnet.private_subnets
+  private_subnet_cidrs = concat(
+    local.private_app_subnet_cidrs,
+    local.private_data_subnet_cidrs,
+    local.private_ops_subnet_cidrs,
+  )
+
+  private_subnet_names = concat(
+    [for i, _ in local.private_app_subnet_cidrs : "app-${i + 1}"],
+    [for i, _ in local.private_data_subnet_cidrs : "data-${i + 1}"],
+    [for i, _ in local.private_ops_subnet_cidrs : "ops-${i + 1}"],
+  )
+
+  # private subnets are ordered app, data, ops in aws_subnet.private_subnets
+  private_data_start = length(local.private_app_subnet_cidrs)
+  private_ops_start  = local.private_data_start + length(local.private_data_subnet_cidrs)
+
   private_data_subnet_ids = slice(
     aws_subnet.private_subnets[*].id,
-    length(local.private_app_subnet_cidrs),
-    length(local.private_app_subnet_cidrs) + length(local.private_data_subnet_cidrs),
+    local.private_data_start,
+    local.private_ops_start,
   )
+
+  private_ops_subnet_ids = slice(
+    aws_subnet.private_subnets[*].id,
+    local.private_ops_start,
+    local.private_ops_start + length(local.private_ops_subnet_cidrs),
+  )
+
+  ops_admin_ports = {
+    jaeger    = 16686
+    flagsmith = 8000
+  }
 
   common_tags = {
     Project     = var.project_name
@@ -78,7 +104,7 @@ resource "aws_subnet" "private_subnets" {
   map_public_ip_on_launch = false
 
   tags = merge(local.common_tags, {
-    Name = "${var.project_name}-private-subnet-${count.index + 1}"
+    Name = "${var.project_name}-private-${local.private_subnet_names[count.index]}-subnet"
   })
 }
 
@@ -257,6 +283,14 @@ resource "aws_security_group" "db" {
     security_groups = [aws_security_group.app.id]
   }
 
+  ingress {
+    description     = "PostgreSQL from the ops security group, used by Flagsmith"
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [aws_security_group.ops.id]
+  }
+
   egress {
     description = "All outbound"
     from_port   = 0
@@ -267,6 +301,52 @@ resource "aws_security_group" "db" {
 
   tags = merge(local.common_tags, {
     Name = "${var.project_name}-db-sg"
+  })
+}
+
+resource "aws_security_group" "ops" {
+  name        = "${var.project_name}-ops-sg"
+  description = "Private Ops EC2 security group"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description     = "OTLP gRPC from application services"
+    from_port       = 4317
+    to_port         = 4317
+    protocol        = "tcp"
+    security_groups = [aws_security_group.app.id]
+  }
+
+  ingress {
+    description     = "OTLP HTTP from application services"
+    from_port       = 4318
+    to_port         = 4318
+    protocol        = "tcp"
+    security_groups = [aws_security_group.app.id]
+  }
+
+  dynamic "ingress" {
+    for_each = length(var.warp_source_cidrs) > 0 ? local.ops_admin_ports : {}
+
+    content {
+      description = "${ingress.key} UI from Cloudflare WARP"
+      from_port   = ingress.value
+      to_port     = ingress.value
+      protocol    = "tcp"
+      cidr_blocks = var.warp_source_cidrs
+    }
+  }
+
+  egress {
+    description = "All outbound"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(local.common_tags, {
+    Name = "${var.project_name}-ops-sg"
   })
 }
 

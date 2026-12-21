@@ -1,0 +1,58 @@
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    network_mode: host
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    command:
+      - tunnel
+      - --no-autoupdate
+      - run
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    command:
+      - --config=/etc/otelcol/config.yaml
+    environment:
+      GRAFANA_OTLP_ENDPOINT: ${GRAFANA_OTLP_ENDPOINT}
+      GRAFANA_OTLP_AUTH: ${GRAFANA_OTLP_AUTH}
+    volumes:
+      - ./config/otel-config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    restart: unless-stopped
+    networks:
+      - ops
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.57.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      SPAN_STORAGE_TYPE: badger
+      BADGER_DIRECTORY_VALUE: /badger/data
+      BADGER_DIRECTORY_KEY: /badger/key
+    volumes:
+      - ./data/jaeger:/badger
+    ports:
+      - "16686:16686"
+    restart: unless-stopped
+    networks:
+      - ops
+
+  flagsmith:
+    image: flagsmith/flagsmith:latest
+    environment:
+      DATABASE_URL: ${FLAGSMITH_DATABASE_URL}
+      DJANGO_SECRET_KEY: ${FLAGSMITH_DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: "*"
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    networks:
+      - ops
+
+networks:
+  ops:
+    driver: bridge

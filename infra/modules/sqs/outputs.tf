@@ -8,6 +8,11 @@ output "queue_url" {
   value       = aws_sqs_queue.jobs.url
 }
 
+output "queue_name" {
+  description = "Name of the jobs queue, used as the QueueName dimension on its alarm"
+  value       = aws_sqs_queue.jobs.name
+}
+
 output "visibility_timeout_seconds" {
   description = "Visibility timeout of the jobs queue, passed to the worker so both values stay equal"
   value       = aws_sqs_queue.jobs.visibility_timeout_seconds

@@ -42,3 +42,13 @@ output "log_group_name" {
   description = "CloudWatch log group shared by all three services"
   value       = module.cloudwatch.log_group_name
 }
+
+output "ops_instance_id" {
+  description = "ID of the private ops instance; use SSM Session Manager to reach it"
+  value       = module.ec2.instance_id
+}
+
+output "ops_private_ip" {
+  description = "Private IP of the ops instance that hosts the OTel Collector, Jaeger and Flagsmith"
+  value       = module.ec2.private_ip
+}

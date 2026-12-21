@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from typing import Final
 
 import httpx
+from langsmith import traceable
 
 from settings import UPSTREAM_TIMEOUT_SECONDS, DeepSeekSettings, deepseek_api_url
 
@@ -86,6 +87,7 @@ def _require_api_key(settings: DeepSeekSettings) -> str:
     return settings.api_key
 
 
+@traceable(run_type="llm", name="deepseek.complete_chat")
 def complete_chat(
     messages: Sequence[tuple[str, str]],
     settings: DeepSeekSettings,

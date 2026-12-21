@@ -63,3 +63,9 @@ variable "ssh_allowed_cidr" {
   type        = string
   default     = "0.0.0.0/0"
 }
+
+variable "warp_source_cidrs" {
+  description = "CIDR blocks allowed to reach the admin UIs directly, such as Cloudflare WARP ranges; leave empty to rely on the tunnel"
+  type        = list(string)
+  default     = []
+}

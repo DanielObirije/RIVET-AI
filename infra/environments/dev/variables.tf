@@ -51,10 +51,76 @@ variable "db_password" {
   }
 }
 
+variable "warp_source_cidrs" {
+  description = "CIDR blocks allowed to reach the ops admin UIs directly, such as Cloudflare WARP ranges; leave empty to rely on the tunnel"
+  type        = list(string)
+  default     = []
+}
+
+variable "ops_instance_type" {
+  description = "EC2 instance type for the ops instance"
+  type        = string
+  default     = "t3.small"
+}
+
+variable "ops_data_volume_size" {
+  description = "Size of the persistent ops data volume in gigabytes"
+  type        = number
+  default     = 20
+}
+
 variable "deepseek_api_key" {
   description = "DeepSeek API key injected into the worker as DEEPSEEK_API_KEY"
   type        = string
   sensitive   = true
+
+  validation {
+    condition     = length(trimspace(var.deepseek_api_key)) > 0
+    error_message = "deepseek_api_key cannot be empty; the worker cannot answer a message without it."
+  }
+}
+
+variable "langsmith_api_key" {
+  description = "LangSmith API key injected into the worker as LANGCHAIN_API_KEY"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(trimspace(var.langsmith_api_key)) > 0
+    error_message = "langsmith_api_key cannot be empty."
+  }
+}
+
+variable "cloudflare_tunnel_token" {
+  description = "Cloudflare Tunnel token the ops instance uses to expose Jaeger and Flagsmith"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(trimspace(var.cloudflare_tunnel_token)) > 0
+    error_message = "cloudflare_tunnel_token cannot be empty."
+  }
+}
+
+variable "grafana_otlp_endpoint" {
+  description = "Grafana Cloud OTLP endpoint, for example https://otlp-gateway-prod-us-central-0.grafana.net/otlp"
+  type        = string
+
+  validation {
+    condition     = can(regex("^https://[^[:space:]]+$", var.grafana_otlp_endpoint))
+    error_message = "grafana_otlp_endpoint must be an https:// URL without spaces."
+  }
+}
+
+variable "grafana_otlp_auth" {
+  description = "Grafana Cloud OTLP credentials in instanceID:token form"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(trimspace(var.grafana_otlp_auth)) > 0
+    error_message = "grafana_otlp_auth cannot be empty."
+  }
 }
 
 variable "slack_webhook_url" {

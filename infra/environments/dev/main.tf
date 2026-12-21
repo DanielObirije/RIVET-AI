@@ -16,14 +16,18 @@ locals {
   # the page and its API share the load balancer, so this is both the base URL
   # the browser calls and the origin a presigned S3 upload arrives from
   web_origin = "http://${module.alb.web_alb_dns_name}"
+
+  # the API and worker send OTLP gRPC to the Collector on the ops instance
+  otlp_endpoint = "http://${module.ec2.private_ip}:4317"
 }
 
 module "networking" {
   source = "../../modules/networking"
 
-  project_name     = var.project_name
-  environment      = var.environment
-  ssh_allowed_cidr = var.ssh_allowed_cidr
+  project_name      = var.project_name
+  environment       = var.environment
+  ssh_allowed_cidr  = var.ssh_allowed_cidr
+  warp_source_cidrs = var.warp_source_cidrs
 }
 
 module "alb" {
@@ -92,11 +96,14 @@ module "rds" {
 module "asm" {
   source = "../../modules/asm"
 
-  project_name      = var.project_name
-  environment       = var.environment
-  database_url      = local.database_url
-  deepseek_api_key  = var.deepseek_api_key
-  slack_webhook_url = var.slack_webhook_url
+  project_name            = var.project_name
+  environment             = var.environment
+  database_url            = local.database_url
+  deepseek_api_key        = var.deepseek_api_key
+  langsmith_api_key       = var.langsmith_api_key
+  slack_webhook_url       = var.slack_webhook_url
+  cloudflare_tunnel_token = var.cloudflare_tunnel_token
+  grafana_otlp_auth       = var.grafana_otlp_auth
 }
 
 module "iam" {
@@ -114,6 +121,34 @@ module "iam" {
   ]
 
   slack_webhook_secret_arn = module.asm.slack_webhook_secret_arn
+
+  ops_read_secret_arns = [
+    module.asm.database_secret_arn,
+    module.asm.cloudflare_tunnel_secret_arn,
+    module.asm.grafana_otlp_auth_secret_arn,
+  ]
+
+  ops_write_secret_arns = [
+    module.asm.flagsmith_secret_arn,
+  ]
+}
+
+module "ec2" {
+  source = "../../modules/ec2"
+
+  project_name              = var.project_name
+  environment               = var.environment
+  ops_subnet_id             = module.networking.private_ops_subnet_ids[0]
+  ops_security_group_id     = module.networking.ops_security_group_id
+  iam_instance_profile_name = module.iam.ec2_instance_profile_name
+  instance_type             = var.ops_instance_type
+  data_volume_size          = var.ops_data_volume_size
+
+  grafana_otlp_endpoint        = var.grafana_otlp_endpoint
+  cloudflare_tunnel_secret_arn = module.asm.cloudflare_tunnel_secret_arn
+  grafana_otlp_auth_secret_arn = module.asm.grafana_otlp_auth_secret_arn
+  database_secret_arn          = module.asm.database_secret_arn
+  flagsmith_secret_arn         = module.asm.flagsmith_secret_arn
 }
 
 module "lambda" {
@@ -172,11 +207,17 @@ module "api" {
   log_group_name   = module.cloudwatch.log_group_name
 
   container_environment = {
-    AWS_REGION           = var.aws_region
-    SQS_QUEUE_URL        = module.sqs.queue_url
-    S3_BUCKET_NAME       = module.storage.bucket_id
-    CORS_ALLOWED_ORIGINS = local.web_origin
-    MAX_UPLOAD_SIZE_MB   = tostring(var.max_upload_size_mb)
+    AWS_REGION                  = var.aws_region
+    SQS_QUEUE_URL               = module.sqs.queue_url
+    S3_BUCKET_NAME              = module.storage.bucket_id
+    CORS_ALLOWED_ORIGINS        = local.web_origin
+    MAX_UPLOAD_SIZE_MB          = tostring(var.max_upload_size_mb)
+    OTEL_SERVICE_NAME           = "${local.prefix}-api"
+    OTEL_EXPORTER_OTLP_ENDPOINT = local.otlp_endpoint
+    OTEL_EXPORTER_OTLP_PROTOCOL = "grpc"
+    OTEL_TRACES_EXPORTER        = "otlp"
+    OTEL_METRICS_EXPORTER       = "otlp"
+    OTEL_RESOURCE_ATTRIBUTES    = "deployment.environment=${var.environment}"
   }
 
   secrets = {
@@ -204,16 +245,26 @@ module "worker" {
   log_group_name = module.cloudwatch.log_group_name
 
   container_environment = {
-    AWS_REGION             = var.aws_region
-    SQS_QUEUE_URL          = module.sqs.queue_url
-    SQS_VISIBILITY_TIMEOUT = tostring(module.sqs.visibility_timeout_seconds)
-    S3_BUCKET_NAME         = module.storage.bucket_id
-    MAX_UPLOAD_SIZE_MB     = tostring(var.max_upload_size_mb)
+    AWS_REGION                  = var.aws_region
+    SQS_QUEUE_URL               = module.sqs.queue_url
+    SQS_VISIBILITY_TIMEOUT      = tostring(module.sqs.visibility_timeout_seconds)
+    S3_BUCKET_NAME              = module.storage.bucket_id
+    MAX_UPLOAD_SIZE_MB          = tostring(var.max_upload_size_mb)
+    OTEL_SERVICE_NAME           = "${local.prefix}-worker"
+    OTEL_EXPORTER_OTLP_ENDPOINT = local.otlp_endpoint
+    OTEL_EXPORTER_OTLP_PROTOCOL = "grpc"
+    OTEL_TRACES_EXPORTER        = "otlp"
+    OTEL_METRICS_EXPORTER       = "otlp"
+    OTEL_RESOURCE_ATTRIBUTES    = "deployment.environment=${var.environment}"
+    LANGSMITH_TRACING           = "true"
+    LANGSMITH_ENDPOINT          = "https://api.smith.langchain.com"
+    LANGSMITH_PROJECT           = local.prefix
   }
 
   secrets = {
-    DATABASE_URL     = "${module.asm.database_secret_arn}:DATABASE_URL::"
-    DEEPSEEK_API_KEY = "${module.asm.api_keys_secret_arn}:DEEPSEEK_API_KEY::"
+    DATABASE_URL      = "${module.asm.database_secret_arn}:DATABASE_URL::"
+    DEEPSEEK_API_KEY  = "${module.asm.api_keys_secret_arn}:DEEPSEEK_API_KEY::"
+    LANGSMITH_API_KEY = "${module.asm.api_keys_secret_arn}:LANGSMITH_API_KEY::"
   }
 }
 
@@ -243,7 +294,9 @@ module "cloudwatch" {
   app_target_group_arn_suffix = module.alb.app_target_group_arn_suffix
 
   rds_instance_identifier = module.rds.instance_identifier
+  jobs_queue_name         = module.sqs.queue_name
   dlq_queue_name          = module.sqs.dlq_name
+  ec2_instance_id         = module.ec2.instance_id
 
   lambda_function_name = module.lambda.function_name
 }

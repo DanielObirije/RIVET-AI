@@ -71,9 +71,33 @@ variable "rds_instance_identifier" {
   type        = string
 }
 
+variable "jobs_queue_name" {
+  description = "Name of the main jobs queue; leave null to skip its backlog alarm"
+  type        = string
+  default     = null
+}
+
+variable "jobs_queue_age_threshold_seconds" {
+  description = "Age of the oldest jobs queue message, in seconds, that raises an alarm"
+  type        = number
+  default     = 300
+}
+
 variable "dlq_queue_name" {
   description = "Name of the dead-letter queue the jobs alarm watches"
   type        = string
+}
+
+variable "ec2_instance_id" {
+  description = "Ops instance ID to alarm on; leave null to skip the EC2 alarms"
+  type        = string
+  default     = null
+}
+
+variable "ec2_cpu_threshold" {
+  description = "Average ops EC2 CPU utilization, in percent, that raises an alarm"
+  type        = number
+  default     = 80
 }
 
 variable "cpu_threshold" {

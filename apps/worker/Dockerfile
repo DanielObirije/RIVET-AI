@@ -23,4 +23,4 @@ STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD python -c "import os, time, sys; p = os.environ.get('WORKER_HEARTBEAT_PATH', '/tmp/worker-heartbeat'); sys.exit(0 if os.path.exists(p) and time.time() - os.path.getmtime(p) < 180 else 1)"
 
-CMD ["python", "worker.py"]
+CMD ["opentelemetry-instrument", "python", "worker.py"]
