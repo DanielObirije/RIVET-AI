@@ -611,7 +611,7 @@ The application is running on AWS, infrastructure is reproducible through Terraf
 12. Configure Cloudflare Tunnel.
 13. Add Grafana Cloud.
 14. Implement load testing.
-15. Test worker and queue failures.
+15. Test worker and queue failures
 16. Validate database recovery.
 17. Review IAM and network security.
 18. Validate infrastructure costs.
